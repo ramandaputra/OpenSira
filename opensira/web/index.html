@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenSira | Local-First Personal AI</title>
+  <link rel="icon" type="image/png" href="/static/assets/sira-icon.png" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button
+          type="button"
+          id="sidebar-toggle"
+          class="icon-btn mobile-only"
+          aria-label="Toggle sessions sidebar"
+          aria-expanded="false"
+        >
+          <span aria-hidden="true">&#9776;</span>
+        </button>
+        <div class="brand">
+          <img src="/static/assets/sira-icon.png" alt="Ikon Sira" width="28" height="28" style="object-fit: contain;" />
+          <h1 class="brand-name">OpenSira</h1>
+          <span class="brand-version" id="app-version">v0.1.0</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Primary views">
+        <button type="button" class="nav-tab is-active" data-view="chat" aria-current="page">Chat</button>
+        <a href="/dialog" class="nav-tab" style="text-decoration: none; display: inline-flex; align-items: center;">Dialog Suara</a>
+        <button type="button" class="nav-tab" data-view="rag">Personal RAG</button>
+        <button type="button" class="nav-tab" data-view="traces">Traces</button>
+        <button type="button" class="nav-tab" data-view="settings">Settings</button>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="engine-status" id="engine-status" role="status" aria-live="polite">
+          <span class="status-dot" id="status-dot" aria-hidden="true"></span>
+          <span class="status-text" id="status-text">Checking engine...</span>
+        </div>
+        <button
+          type="button"
+          id="theme-toggle"
+          class="btn btn-secondary btn-sm"
+          aria-label="Switch color theme"
+        >
+          Dark mode
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace-body">
+      <aside class="sidebar" id="sidebar" aria-label="Chat sessions">
+        <div class="sidebar-header">
+          <button type="button" id="new-chat-btn" class="btn btn-primary btn-block">
+            + New Chat
+          </button>
+        </div>
+
+        <div class="sidebar-section-label">Sessions</div>
+        <div class="session-list" id="session-list" role="list">
+          <p class="muted-note">Loading sessions...</p>
+        </div>
+
+        <footer class="sidebar-footer" id="hardware-box">
+          <div class="sidebar-section-label">Local Hardware</div>
+          <p class="hw-line" id="hw-summary">Detecting hardware...</p>
+        </footer>
+      </aside>
+
+      <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+      <main class="main-panel">
+        <!-- CHAT VIEW -->
+        <section id="view-chat" class="view-section is-active" aria-label="Chat workspace">
+          <div class="chat-toolbar">
+            <div class="toolbar-group">
+              <label for="provider-select" class="field-label-inline">Provider</label>
+              <select id="provider-select" class="select-input">
+                <option value="ollama">ollama (local)</option>
+                <option value="llamacpp">llamacpp (local)</option>
+                <option value="gemini">gemini (cloud)</option>
+                <option value="openai">openai (cloud)</option>
+                <option value="openrouter">openrouter (cloud)</option>
+              </select>
+            </div>
+            <div class="toolbar-group toolbar-group-grow">
+              <label for="model-select" class="field-label-inline">Model</label>
+              <input
+                type="text"
+                id="model-select"
+                class="text-input"
+                list="model-suggestions"
+                placeholder="e.g. llama3.2:3b"
+              />
+              <datalist id="model-suggestions"></datalist>
+            </div>
+            <div class="toolbar-group">
+              <button type="button" id="voice-dialog-toggle" class="btn btn-secondary btn-sm" aria-pressed="false">
+                Dialog Suara: OFF
+              </button>
+              <label class="checkbox-inline" for="auto-speak-toggle">
+                <input type="checkbox" id="auto-speak-toggle" checked />
+                <span>Bacakan Jawaban</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="chat-messages" id="chat-messages" aria-live="polite">
+            <div class="empty-state" id="chat-empty-state">
+              <h2>OpenSira: Gemini AI + Personal RAG</h2>
+              <p>
+                Pertanyaan umum dijawab langsung oleh Gemini AI. Pertanyaan pribadi (jadwal makan, minum obat, pengingat) otomatis mengambil konteks dari database Personal RAG lokal Anda.
+              </p>
+              <div class="starter-prompts">
+                <button type="button" class="starter-btn" data-prompt="Kapan jadwal makan dan minum obat saya hari ini?">
+                  Cek jadwal makan &amp; obat (RAG)
+                </button>
+                <button type="button" class="starter-btn" data-prompt="Ingatkan saya minum obat vitamin D setiap hari jam 07:30 setelah sarapan.">
+                  Simpan pengingat obat baru
+                </button>
+                <button type="button" class="starter-btn" data-prompt="Jelaskan secara singkat bagaimana cara kerja sistem imun manusia.">
+                  Pertanyaan umum (Gemini AI)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <form class="chat-composer" id="chat-form">
+            <div id="voice-status-bar" class="voice-status-bar" role="status" aria-live="polite" hidden></div>
+            <label for="chat-input" class="sr-only">Message OpenSira</label>
+            <textarea
+              id="chat-input"
+              class="composer-textarea"
+              rows="2"
+              placeholder="Ketik pertanyaan atau klik Bicara untuk berdialog dengan suara..."
+              required
+            ></textarea>
+            <div class="composer-actions">
+              <span class="composer-hint" id="composer-hint">Enter untuk kirim, Shift+Enter baris baru</span>
+              <div class="composer-buttons">
+                <button type="button" id="mic-btn" class="btn btn-secondary btn-sm">Bicara</button>
+                <button type="button" id="stop-audio-btn" class="btn btn-secondary btn-sm" hidden>Stop Suara</button>
+                <button type="button" id="stop-btn" class="btn btn-danger btn-sm" hidden>Stop</button>
+                <button type="submit" id="send-btn" class="btn btn-primary">Send</button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- PERSONAL RAG VIEW -->
+        <section id="view-rag" class="view-section" aria-label="Personal RAG knowledge base" hidden>
+          <div class="section-header">
+            <div>
+              <h2>Personal RAG (Jadwal &amp; Pengingat Pribadi)</h2>
+              <p class="section-subtitle">Data pribadi tersimpan lokal di SQLite dan otomatis digunakan saat Anda menanyakan jadwal makan, obat, atau catatan pribadi.</p>
+            </div>
+            <button type="button" id="seed-rag-btn" class="btn btn-secondary btn-sm">Isi Contoh Jadwal</button>
+          </div>
+
+          <div class="settings-grid">
+            <form id="rag-form" class="card">
+              <h3>Tambah Catatan / Pengingat Pribadi</h3>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="rag-title">Judul</label>
+                  <input type="text" id="rag-title" class="text-input" placeholder="Mis. Pengingat Obat Pagi" required />
+                </div>
+                <div class="form-field">
+                  <label for="rag-category">Kategori</label>
+                  <select id="rag-category" class="select-input">
+                    <option value="jadwal_makan">Jadwal Makan</option>
+                    <option value="obat">Pengingat Obat</option>
+                    <option value="jadwal">Jadwal Harian</option>
+                    <option value="catatan">Catatan Pribadi</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="rag-time">Jam / Jadwal (Opsional)</label>
+                  <input type="text" id="rag-time" class="text-input" placeholder="Mis. 07:30, 12:30, 19:00" />
+                </div>
+                <div class="form-field">
+                  <label for="rag-tags">Kata Kunci (Opsional)</label>
+                  <input type="text" id="rag-tags" class="text-input" placeholder="Mis. sarapan, vitamin, obat" />
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="rag-content">Detail Catatan</label>
+                <textarea id="rag-content" class="composer-textarea" rows="3" placeholder="Tulis detail jadwal makan, dosis obat, atau catatan pribadi..." required></textarea>
+              </div>
+
+              <div class="form-footer">
+                <button type="submit" class="btn btn-primary" id="rag-save-btn">Simpan ke Personal RAG</button>
+                <span id="rag-feedback" class="feedback-msg" role="status" aria-live="polite"></span>
+              </div>
+            </form>
+
+            <div class="settings-side">
+              <div class="card">
+                <h3>Uji Pencarian RAG</h3>
+                <form id="rag-search-form" class="rag-search-row">
+                  <label for="rag-search-input" class="sr-only">Cari di Personal RAG</label>
+                  <input type="text" id="rag-search-input" class="text-input" placeholder="Mis. jam berapa minum obat malam?" required />
+                  <button type="submit" class="btn btn-secondary btn-sm">Cari</button>
+                </form>
+                <div id="rag-search-results" class="rag-items-list" style="margin-top: 10px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top: 16px;">
+            <h3>Daftar Data Personal RAG</h3>
+            <div id="rag-items-list" class="rag-items-list">
+              <p class="muted-note">Memuat data Personal RAG...</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- TRACES VIEW -->
+        <section id="view-traces" class="view-section" aria-label="Execution traces" hidden>
+          <div class="section-header">
+            <div>
+              <h2>Execution Traces</h2>
+              <p class="section-subtitle">Real latency, token counts, and ReAct tool steps stored in local SQLite.</p>
+            </div>
+            <button type="button" id="refresh-traces-btn" class="btn btn-secondary btn-sm">Refresh</button>
+          </div>
+          <div id="traces-container" class="traces-list">
+            <p class="muted-note">Loading traces...</p>
+          </div>
+        </section>
+
+        <!-- SETTINGS VIEW -->
+        <section id="view-settings" class="view-section" aria-label="Engine and tool settings" hidden>
+          <div class="section-header">
+            <div>
+              <h2>Engine &amp; Agent Settings</h2>
+              <p class="section-subtitle">Changes are saved directly to your local <code>config.toml</code>.</p>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <form id="settings-form" class="card settings-card">
+              <h3>Hybrid Inference Configuration</h3>
+
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="cfg-provider">Primary Provider</label>
+                  <select id="cfg-provider" class="select-input">
+                    <option value="ollama">ollama (local)</option>
+                    <option value="llamacpp">llamacpp (local)</option>
+                    <option value="gemini">gemini (cloud)</option>
+                    <option value="openai">openai (cloud)</option>
+                    <option value="openrouter">openrouter (cloud)</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="cfg-model">Primary Model</label>
+                  <input type="text" id="cfg-model" class="text-input" placeholder="llama3.2:3b" required />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="cfg-fallback-provider">Fallback Provider (Optional)</label>
+                  <select id="cfg-fallback-provider" class="select-input">
+                    <option value="">None (strictly primary)</option>
+                    <option value="gemini">gemini (cloud)</option>
+                    <option value="openai">openai (cloud)</option>
+                    <option value="openrouter">openrouter (cloud)</option>
+                    <option value="ollama">ollama (local)</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="cfg-fallback-model">Fallback Model</label>
+                  <input type="text" id="cfg-fallback-model" class="text-input" placeholder="gemini-2.5-flash" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="cfg-temperature">Temperature</label>
+                  <input type="number" id="cfg-temperature" class="text-input" min="0" max="2" step="0.05" />
+                </div>
+                <div class="form-field">
+                  <label for="cfg-max-steps">Max ReAct Steps</label>
+                  <input type="number" id="cfg-max-steps" class="text-input" min="1" max="20" step="1" />
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="cfg-workspace">Workspace Directory</label>
+                <input type="text" id="cfg-workspace" class="text-input" required />
+              </div>
+
+              <fieldset class="checkbox-group">
+                <legend>Tool Permissions</legend>
+                <label class="checkbox-label">
+                  <input type="checkbox" id="cfg-allow-write" />
+                  <span>Allow file creation and editing (write_file)</span>
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" id="cfg-allow-terminal" />
+                  <span>Allow guarded terminal commands (run_command)</span>
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" id="cfg-allow-web" />
+                  <span>Allow DuckDuckGo web search and URL fetch</span>
+                </label>
+              </fieldset>
+
+              <div class="form-footer">
+                <button type="submit" class="btn btn-primary" id="save-settings-btn">Save Settings</button>
+                <span id="settings-feedback" class="feedback-msg" role="status" aria-live="polite"></span>
+              </div>
+            </form>
+
+            <div class="settings-side">
+              <div class="card">
+                <h3>Cloud API Keys (.env)</h3>
+                <p class="muted-note">Isi Gemini API Key agar Sira dapat menjawab dengan Gemini AI (tanpa restart server).</p>
+                <form id="api-key-form" class="rag-search-row" style="margin: 10px 0 12px;">
+                  <label for="cfg-gemini-key" class="sr-only">Gemini API Key</label>
+                  <input type="password" id="cfg-gemini-key" class="text-input" placeholder="Paste GEMINI_API_KEY..." required />
+                  <button type="submit" class="btn btn-primary btn-sm">Simpan</button>
+                </form>
+                <span id="api-key-feedback" class="feedback-msg" role="status" aria-live="polite"></span>
+                <ul class="key-list" id="api-keys-list" style="margin-top: 8px;">
+                  <li>Loading key status...</li>
+                </ul>
+              </div>
+
+              <div class="card">
+                <h3>Enabled Tools</h3>
+                <ul class="tool-list" id="tools-list">
+                  <li>Loading tools...</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

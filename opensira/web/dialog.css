@@ -1,0 +1,150 @@
+.material-symbols-outlined,
+.material-symbols-rounded,
+.material-symbols-sharp,
+.material-icons {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@keyframes haloPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
+@keyframes waveBar {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes siraBlink {
+  0%, 92%, 100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes siraTalkMouth {
+  0%, 100% {
+    transform: scaleY(0.35) scaleX(0.95);
+  }
+  50% {
+    transform: scaleY(1.15) scaleX(1.05);
+  }
+}
+
+@keyframes siraSparksBounce {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(2px, -3px) scale(1.06);
+  }
+}
+
+@keyframes siraThinkTilt {
+  0%, 100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+.is-active-halo {
+  animation: haloPulse 1.4s ease-in-out infinite;
+}
+
+.wave-bar {
+  transform-origin: center;
+  animation: waveBar 0.7s ease-in-out infinite;
+}
+
+.wave-bar:nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+.wave-bar:nth-child(3) {
+  animation-delay: 0.24s;
+}
+
+.wave-bar:nth-child(4) {
+  animation-delay: 0.36s;
+}
+
+.wave-bar:nth-child(5) {
+  animation-delay: 0.18s;
+}
+
+/* Sira Dynamic Expressions */
+.sira-svg {
+  transition: transform 0.2s ease;
+}
+
+.sira-face {
+  display: none;
+}
+
+.sira-svg[data-expression="idle"] .face-idle,
+.sira-svg[data-expression="listening"] .face-listening,
+.sira-svg[data-expression="thinking"] .face-thinking,
+.sira-svg[data-expression="speaking"] .face-speaking,
+.sira-svg[data-expression="happy"] .face-happy,
+.sira-svg[data-expression="muted"] .face-muted,
+.sira-svg[data-expression="error"] .face-error {
+  display: inline;
+}
+
+.sira-blink {
+  transform-origin: 110px 130px;
+  animation: siraBlink 4.2s ease-in-out infinite;
+}
+
+.sira-talk-mouth {
+  transform-origin: 110px 150px;
+  animation: siraTalkMouth 0.28s ease-in-out infinite;
+}
+
+.sira-svg[data-expression="listening"] .sira-sparks,
+.sira-svg[data-expression="speaking"] .sira-sparks,
+.sira-svg[data-expression="happy"] .sira-sparks {
+  transform-origin: 180px 65px;
+  animation: siraSparksBounce 0.9s ease-in-out infinite;
+}
+
+.sira-svg[data-expression="thinking"] {
+  animation: siraThinkTilt 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-active-halo,
+  .wave-bar,
+  .sira-blink,
+  .sira-talk-mouth,
+  .sira-sparks,
+  .sira-svg {
+    animation: none !important;
+  }
+}

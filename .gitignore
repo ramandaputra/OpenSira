@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.env
+.opensira/
+*.db
+*.sqlite3
+dist/
+build/
+*.egg-info/
